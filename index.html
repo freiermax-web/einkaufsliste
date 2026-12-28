@@ -48,6 +48,8 @@ button{cursor:pointer;border:0;background:none;min-height:44px;-webkit-tap-highl
 #cart{width:100%;display:block;margin-top:-6px}#cart .drop{animation:drop .5s cubic-bezier(.3,1.35,.5,1)}
 @keyframes drop{from{transform:translateY(-120px)}}
 #bud{grid-column:1/-1;margin-top:10px;font-size:15px;font-weight:500}
+#kasse{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:8px 0 9px;line-height:1.1}#kasse small{display:block;font-size:15px;font-weight:500}#kasse #kSum{font:800 38px/1.05 Gabarito,sans-serif}#kasse #left{text-align:right}#kasse #stotal{font:700 24px/1.15 Gabarito,sans-serif}#vShop .over #left{background:var(--red);color:#fff;border-radius:12px;padding:5px 11px}
+#alarm{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--red);color:#fff;border-radius:18px;padding:9px 12px;margin-top:12px;line-height:1.25;font-size:15px}#alarm[hidden]{display:none}#alarm img{width:52px;height:52px;object-fit:contain}#alarm b{display:block;font-size:18px}#alarm em{font-style:normal;font-weight:700;background:#fff;color:#b50d22;border-radius:12px;padding:10px 12px}
 .meter{height:9px;border-radius:9px;background:#ffffff8c;overflow:hidden;margin-bottom:5px}.meter i{display:block;height:100%;background:var(--navy);border-radius:9px;transition:width .35s}.over .meter i{background:var(--red)}
 /* Suche */
 #find{position:sticky;top:var(--st);z-index:3;margin-top:-36px;padding-block:8px;pointer-events:none}
@@ -140,6 +142,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;paddi
 <div id="find"><div class="w"><div id="sbox"><svg width="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="9.500" cy="9.500" r="6.500"/><path d="m14.500 14.500 5 5"/></svg><input id="q" type="search" placeholder="Was brauchst du?" aria-label="Produkt suchen oder eintippen" autocomplete="off" enterkeyhint="done" maxlength="400"></div><button id="close" hidden>Fertig</button></div></div>
 <section id="res" class="w" hidden><div class="scroll" id="cats"></div><div class="card" id="hits"></div></section>
 <main id="home" class="w">
+<button id="alarm" hidden><img src="img/can.webp" alt=""><span><b id="alT"></b><span id="alS"></span></span><em>+ Liste</em></button>
 <button id="notes"><img src="img/bag.webp" alt=""><span><b>Notizen einfügen</b>Liste aus Notizen oder Gemini reinkopieren</span><svg width="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="m8 4 7 7-7 7"/></svg></button>
 <h2 class="sec">Oft gekauft</h2><div class="scroll" id="fav"></div>
 <div id="list"></div>
@@ -148,7 +151,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;paddi
 <div id="dealBox"><div class="head"><h2 class="sec">Angebote bei Penny</h2><button id="dealAll" class="line">Alle ansehen</button></div><p class="hint" id="dealT" style="margin:0 4px 6px"></p><div class="scroll" id="deals"></div></div>
 <h2 class="sec">Alles für …</h2><div class="scroll idea" id="ideas"></div>
 </main></div>
-<div id="vShop" hidden><header class="top"><div class="w"><div class="head"><h1>Einkaufsliste im Laden</h1><span class="total num" id="stotal"></span></div><div class="meter" style="margin-top:10px"><i id="sprog"></i></div><span id="sinfo"></span></div></header>
+<div id="vShop" hidden><header class="top"><div class="w"><div class="head"><h1>Einkaufsliste im Laden</h1></div><div id="kasse"><span><small>Im Wagen</small><b class="num" id="kSum"></b></span><span id="left"><small id="leftT"></small><b class="num" id="stotal"></b></span></div><div class="meter"><i id="sprog"></i></div><span id="sinfo"></span></div></header>
 <main class="w"><div id="shop"></div><div class="card" id="fin"><img src="img/tick.webp" alt=""><h2>Alles im Wagen!</h2><p id="fint"></p><button class="main" id="next">Einkauf abschließen</button></div>
 <div class="foot"><button class="line" id="cmpS">Zwei Packungen vergleichen</button><button class="line" id="early">Einkauf jetzt abschließen</button></div></main></div>
 <div id="vStat" hidden><header class="top"><div class="w"><h1>Übersicht</h1></div></header><main class="w" id="stat"></main></div></div>
@@ -277,9 +280,12 @@ const missing=()=>st.items.filter(i=>i.price==null).length;
 function meta(){
  const w=st.who.trim(),n=st.items.length,sum=total(),ok=st.items.filter(i=>i.ok).length,dep=st.items.reduce((a,i)=>a+i.qty*i.dep,0),miss=missing(),k=knownOf(TOP);
  $('title').textContent=w?w+(/[sßxz]$/i.test(w)?'’':'s')+' Einkaufsliste':'Einkaufsliste';document.documentElement.dataset.farbe=st.farbe;
- $('total').textContent=$('stotal').textContent=eur(sum);
+ $('total').textContent=eur(sum);
+ const cart=st.items.filter(i=>i.ok).reduce((a,i)=>a+line(i),0),left=st.budget-cart,B=st.budget;$('kSum').textContent=eur(cart);
+ $('leftT').textContent=B?(left<0?'Über Budget':'Noch übrig'):'Ganze Liste';$('stotal').textContent=eur(B?Math.abs(left):sum);$('kasse').parentElement.classList.toggle('over',!!B&&left<0);
+ const D=deal(TOP);$('alarm').hidden=!D||count(TOP)>0;if(D){$('alT').textContent=TOP+' für '+eur(D.p);$('alS').textContent=(D.app?'Mit der Penny-App':'Im Angebot')+', bis '+until(D.bis)}
  $('info').textContent=n?[n+(n>1?' Produkte':' Produkt'),miss?miss+' ohne Preis':'',dep?dec(dep)+' € Pfand':''].filter(Boolean).join(' · '):'Bereit für deinen Einkauf';
- $('sinfo').textContent=n?ok+' von '+n+' im Wagen'+(miss?' · '+miss+' ohne Preis':''):'';$('sprog').style.width=(n?ok/n*100:0)+'%';
+ $('sinfo').textContent=n?ok+' von '+n+' Produkten'+(miss?' · '+miss+' ohne Preis':'')+(B&&sum>B&&left>=0?' · Ganze Liste '+eur(sum-B)+' über Budget':B?' · Ganze Liste '+eur(sum):''):'';$('sprog').style.width=(B?Math.min(100,cart/B*100):n?ok/n*100:0)+'%';
  const b=$('bud');b.hidden=!st.budget;if(st.budget){const r=st.budget-sum;b.classList.toggle('over',r<0);b.querySelector('i').style.width=Math.min(100,sum/st.budget*100)+'%';b.querySelector('span').textContent=r<0?eur(-r)+' über deinem Budget':'Noch '+eur(r)+' übrig'+(k&&k.price+k.dep<=r&&k.price+k.dep>0?', reicht für '+Math.floor(r/(k.price+k.dep))+' × '+TOP:'')}
  $('empty').hidden=n>0;$('acts').hidden=!n;$('open').hidden=!(n-ok);$('open').textContent=n-ok;$('fin').hidden=!n||ok<n;$('early').hidden=!n||ok===n||!ok;
  $('fint').textContent='An der Kasse sind es '+(miss?'mindestens ':'')+eur(sum)+'.';load();
@@ -347,6 +353,7 @@ $('deals').onclick=e=>{const b=e.target.closest('button');if(!b)return;keep();ad
 $('dealAll').onclick=()=>{cat=-2;seek(true)};
 /* Favoriten und Ideen */
 let turning=0;const spin=()=>{if(turning||matchMedia('(prefers-reduced-motion:reduce)').matches)return;turning=1;const t0=performance.now(),f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/1100)),j=Math.floor((1-(1-k)**2)*24)%24,e=$('spin');if(e)e.style.backgroundPosition=`${j%6*20}% ${Math.floor(j/6)*100/3}%`;if(k<1)requestAnimationFrame(f);else turning=0};requestAnimationFrame(f)};
+$('alarm').onclick=()=>{keep();add(TOP);done();spin();toast(TOP+' hinzugefügt',true)};
 $('fav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n;keep();add(n);done();if(n===TOP)spin();[...$('fav').children].find(c=>c.dataset.n===n)?.focus({preventScroll:true});toast(n+' hinzugefügt',true)};
 const IDEAS=[['Filmabend','pizza',['Pizza','Chips','Schokolade',TOP]],['Nudelabend','pasta',['Nudeln','Gehackte Tomaten','Hackfleisch','Reibekäse']],['Frühstück','roll',['Brötchen','Eier','Butter','Marmelade','Kaffee']],['Langer Tag','can',[TOP,'Bananen','Müsliriegel','Wasser']],['Grillen','sausage',['Bratwurst','Grillkäse','Baguette','Ketchup','Grillkohle']],['Gesunde Woche','broccoli',['Brokkoli','Karotten','Äpfel','Skyr','Haferflocken']]];
 $('ideas').innerHTML=IDEAS.map(([n,i],k)=>`<button data-i="${k}"><img src="img/${i}.webp" alt=""><span>${n}</span></button>`).join('');
